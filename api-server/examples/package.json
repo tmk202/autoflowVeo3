@@ -1,0 +1,13 @@
+{
+  "name": "autoflow-api-examples",
+  "version": "1.0.0",
+  "description": "Examples for AutoFlow API",
+  "scripts": {
+    "test": "node ../test.js",
+    "example:nodejs": "node nodejs_example.js",
+    "example:python": "python python_example.py"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}

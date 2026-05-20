@@ -1,0 +1,125 @@
+{
+  "name": "AutoFlow - AI Video Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-video",
+        "options": {}
+      },
+      "id": "7f617a22-4886-45ef-89a1-7c96d5739818",
+      "name": "Webhook (Input Chủ đề)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "prompt": "=Hãy viết 5 phân cảnh phim ngắn về chủ đề: {{ $json.body.topic }}.\n\nĐầu ra PHẢI là một mảng JSON các đối tượng với cấu trúc sau:\n[\n  {\n    \"prompt\": \"mô tả chi tiết phân cảnh\",\n    \"style\": \"cinematic realistic\",\n    \"camera\": {\"type\": \"wide_shot\", \"movement\": \"slow_push_in\"},\n    \"lighting\": \"dramatic\",\n    \"mood\": \"epic\"\n  }\n]\n\nLưu ý: Chỉ trả về JSON, không giải thích gì thêm.",
+        "options": {
+          "responseFormat": "json_object"
+        }
+      },
+      "id": "a1b2c3d4-e5f6-4789-abcd-1234567890ab",
+      "name": "AI Lên kịch bản (Veo3 Format)",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [620, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CRED_ID"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/jobs/create",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "mode",
+              "value": "text-to-video"
+            },
+            {
+              "name": "downloadFolder",
+              "value": "={{ $node[\"Webhook (Input Chủ đề)\"].json.body.topic }}"
+            },
+            {
+              "name": "prompts",
+              "value": "={{ $json.choices[0].message.content }}"
+            },
+            {
+              "name": "aspectRatio",
+              "value": "landscape"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-f6a7-4890-bcde-234567890abc",
+      "name": "AutoFlow: Create Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/jobs/start",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "runOnCurrentPage",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3d4e5f6-a7b8-4901-cdef-34567890abcd",
+      "name": "AutoFlow: Start Render",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1080, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (Input Chủ đề)": {
+      "main": [
+        [
+          {
+            "node": "AI Lên kịch bản (Veo3 Format)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Lên kịch bản (Veo3 Format)": {
+      "main": [
+        [
+          {
+            "node": "AutoFlow: Create Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AutoFlow: Create Job": {
+      "main": [
+        [
+          {
+            "node": "AutoFlow: Start Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
